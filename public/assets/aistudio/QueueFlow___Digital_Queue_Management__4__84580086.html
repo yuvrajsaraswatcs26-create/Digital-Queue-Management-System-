@@ -1,0 +1,421 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>QueueFlow – Digital Queue Management</title>
+<meta name="claude:search" content="QueueFlow is a digital queue management app for campus offices. Visitors join a queue, get a token and watch their position update live; staff call, serve or skip tokens from a counter console; a TV-style live board shows who is being served. Dark black, blue and green look with live animations, running on a built-in demo backend. Similar to a token or ticket system at a bank or admissions desk.">
+<style>
+:root{--bg:#05070a;--card:rgba(14,21,36,.72);--line:rgba(70,120,255,.2);--blue:#3b82f6;--green:#22e08a;--tx:#e8eefc;--mut:#8a98b5;--red:#ff5d6c;--amber:#ffbf47;color-scheme:dark;box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:-20%;z-index:-1;background:radial-gradient(40% 35% at 20% 15%,rgba(59,130,246,.25),transparent),radial-gradient(35% 30% at 85% 75%,rgba(34,224,138,.18),transparent);animation:drift 18s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(4%,5%) scale(1.1)}}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;backdrop-filter:blur(14px);background:rgba(5,7,10,.78);border-bottom:1px solid var(--line)}
+.bar{max-width:1100px;margin:auto;padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo{font-weight:800;font-size:1.2rem;letter-spacing:-.02em}.logo span{background:linear-gradient(90deg,var(--blue),var(--green));-webkit-background-clip:text;background-clip:text;color:transparent}
+#nav{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-left:auto}
+#nav a:not(.btn){padding:7px 12px;border-radius:99px;color:var(--mut);font-size:.92rem}
+#nav a.on{color:#fff;background:rgba(59,130,246,.22)}#nav a:not(.btn):hover{color:#fff}
+.who{font-size:.8rem;color:var(--green);margin:0 6px}
+main{max-width:1100px;margin:auto;padding:20px 16px 90px}
+h1{font-size:clamp(2rem,7vw,3.6rem);line-height:1.05;margin:.3em 0;letter-spacing:-.03em}
+h2,h3{margin:.2em 0}
+.grad{background:linear-gradient(90deg,var(--blue),var(--green));-webkit-background-clip:text;background-clip:text;color:transparent}
+.mut,small{color:var(--mut)}
+.eyebrow{display:inline-flex;gap:8px;align-items:center;font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--green);margin:0}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(34,224,138,.6);animation:ping 1.6s infinite;display:inline-block}
+@keyframes ping{70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;backdrop-filter:blur(8px);animation:rise .5s both}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+.cols{display:grid;gap:18px;grid-template-columns:1fr}@media(min-width:860px){.cols{grid-template-columns:1.6fr 1fr}}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));margin-bottom:14px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.stats{display:flex;gap:24px;margin:14px 0}.stats b{display:block;font-size:1.9rem;line-height:1}
+.badge{padding:3px 11px;border-radius:99px;font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;border:1px solid}
+.badge.open,.chip.served,.chip.called{color:var(--green);border-color:rgba(34,224,138,.5);background:rgba(34,224,138,.1)}
+.badge.paused,.chip.waiting{color:var(--amber);border-color:rgba(255,191,71,.5);background:rgba(255,191,71,.1)}
+.badge.closed,.chip.cancelled,.chip.no_show{color:var(--red);border-color:rgba(255,93,108,.5);background:rgba(255,93,108,.1)}
+.chip{display:inline-block;padding:4px 14px;border-radius:99px;font-weight:700;border:1px solid;text-transform:uppercase;font-size:.8rem;letter-spacing:.06em}
+.btn{font:inherit;font-weight:700;cursor:pointer;border:0;border-radius:12px;padding:11px 18px;color:#03140c;background:linear-gradient(90deg,var(--blue),var(--green));transition:transform .15s,filter .15s,opacity .15s;display:inline-block;text-align:center}
+.btn:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.1)}.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--tx);border:1px solid var(--line)}.btn.sm{padding:6px 12px;font-size:.85rem}
+.btn.ok{background:var(--green)}.btn.danger{background:transparent;color:var(--red);border:1px solid var(--red)}
+.btn.xl{font-size:1.5rem;padding:20px;width:100%;border-radius:16px}
+.btn .sp{display:inline-block;width:1em;height:1em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+input,select{width:100%;font:inherit;color:var(--tx);background:rgba(0,0,0,.45);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:4px 0 8px}
+label{font-size:.85rem;color:var(--mut)}.err{color:var(--red);font-size:.85rem;min-height:1.1em;margin:0 0 6px}
+.src{display:inline-block;font-size:.72rem;padding:2px 9px;border-radius:99px;border:1px solid var(--blue);color:#9dbfff}.src.live{border-color:var(--green);color:var(--green)}
+.big{font-size:clamp(4.5rem,22vw,8.5rem);font-weight:900;line-height:1;letter-spacing:-.04em;background:linear-gradient(135deg,var(--blue),var(--green));-webkit-background-clip:text;background-clip:text;color:transparent}
+.pop{animation:pop .7s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{0%{transform:scale(.6);opacity:0;filter:blur(8px)}100%{transform:none;opacity:1}}
+.ticket{max-width:480px;margin:18px auto;text-align:center;position:relative}
+.ticket hr{border:0;border-top:2px dashed var(--line);margin:16px -18px}
+.ticket.glow{animation:glow 1.4s infinite;border-color:var(--green)}
+@keyframes glow{50%{box-shadow:0 0 40px rgba(34,224,138,.55)}}
+.banner{background:linear-gradient(90deg,var(--blue),var(--green));color:#03140c;font-weight:800;padding:12px;border-radius:12px;margin-bottom:12px;animation:pop .6s}
+.facts{display:flex;justify-content:space-around;gap:8px}.facts b{display:block;font-size:1.3rem}
+.hero{padding:10px 0 20px}.joined{border-color:var(--green);margin-bottom:14px;text-align:center}.joined .big{font-size:5rem}
+ul.chk{padding-left:18px;margin:8px 0}ul.chk li{margin:3px 0;animation:rise .4s both}
+.sk{height:170px;background:linear-gradient(100deg,transparent 30%,rgba(59,130,246,.18) 50%,transparent 70%) var(--card);background-size:200% 100%;animation:sh 1.2s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+.empty,.errbox{text-align:center;padding:28px;border:1px dashed var(--line);border-radius:16px;color:var(--mut)}.errbox{border-color:var(--red);color:var(--red)}
+.bgrid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.giant{font-size:clamp(5rem,20vw,11rem);font-weight:900;line-height:1;background:linear-gradient(135deg,var(--green),var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent;margin:6px 0}
+body.tv .giant{font-size:clamp(8rem,28vw,18rem)}body.tv header .bar{opacity:.5}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.chips span{padding:6px 14px;border-radius:10px;background:rgba(59,130,246,.15);border:1px solid var(--line);font-weight:700;font-size:1.1rem}.chips span.new{animation:slide .6s both;border-color:var(--green)}
+@keyframes slide{from{opacity:0;transform:translateX(30px)}}
+.wc b{font-size:2.6rem;display:block;color:var(--green);line-height:1}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg .btn{flex:1}.seg .btn.act{background:var(--blue);color:#fff}
+.cons{display:grid;gap:16px;grid-template-columns:1fr}@media(min-width:860px){.cons{grid-template-columns:1fr 1.2fr}}
+.cur{text-align:center;padding:14px;margin:12px 0;border-radius:14px;background:rgba(34,224,138,.07);border:1px solid rgba(34,224,138,.25)}.cur .big{font-size:5rem}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 6px;border-bottom:1px solid var(--line)}th{color:var(--mut);font-size:.78rem;text-transform:uppercase;letter-spacing:.08em}tbody tr{animation:slide .4s both}.tw{overflow-x:auto}
+.tabs{display:flex;gap:6px;margin-bottom:10px}.tabs .btn{flex:1}.tabs .btn:not(.act){background:transparent;color:var(--mut);border:1px solid var(--line)}
+.demo{border:1px dashed var(--amber);border-radius:12px;padding:12px;margin-top:14px}.demo b{color:var(--amber);font-size:.75rem;letter-spacing:.1em}
+.demo .btn{margin:4px 4px 0 0}
+#toasts{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:grid;gap:8px;z-index:50;max-width:calc(100vw - 24px)}
+.toast{background:#0b1322;border:1px solid var(--blue);border-left-width:5px;padding:11px 16px;border-radius:12px;animation:slide .35s both;box-shadow:0 8px 30px #000a}.toast.ok{border-color:var(--green)}.toast.err{border-color:var(--red)}.toast.warn{border-color:var(--amber)}
+dialog{background:#0b1322;color:var(--tx);border:1px solid var(--line);border-radius:18px;padding:22px;max-width:380px;width:calc(100% - 32px)}dialog::backdrop{background:rgba(0,0,0,.7);backdrop-filter:blur(4px)}
+footer{position:fixed;left:0;right:0;bottom:0;padding:8px 16px calc(8px + env(safe-area-inset-bottom,0px));background:rgba(5,7,10,.9);border-top:1px solid var(--line);font-size:.8rem;color:var(--mut);display:flex;gap:14px;justify-content:center;flex-wrap:wrap;align-items:center}
+footer input{width:auto;margin:0 4px 0 0}
+.scene{position:relative;height:205px;overflow:hidden;padding:0;margin-top:14px;max-width:640px;margin-inline:auto;background:linear-gradient(180deg,rgba(59,130,246,.06),rgba(34,224,138,.05))}
+.scene .floor{position:absolute;left:0;right:0;bottom:40px;height:3px;background:linear-gradient(90deg,var(--green),var(--blue),transparent)}
+.desk{position:absolute;left:10px;bottom:40px;width:62px;height:62px;border-radius:10px 10px 0 0;background:linear-gradient(#173a73,#0c1c3a);border:1px solid var(--blue);font-size:.58rem;letter-spacing:.1em;text-align:center;padding-top:8px;color:#9dbfff;font-weight:700}
+#ppl{position:absolute;inset:0}
+.fig{position:absolute;left:0;bottom:40px;width:40px;height:84px;transform:translateX(calc(92px + var(--i,0)*var(--gap,58px)));transition:transform 1.1s cubic-bezier(.45,0,.2,1),opacity .7s;opacity:0}
+.fig.in{opacity:1}
+.fig svg{display:block;animation:bob 2.2s ease-in-out var(--d,0s) infinite}
+@keyframes bob{50%{transform:translateY(-3px)}}
+.fig.walk svg{animation:bob .35s ease-in-out infinite}
+.fig .l1,.fig .l2{transform-box:fill-box;transform-origin:50% 0}
+.fig.walk .l1{animation:step .35s ease-in-out infinite alternate}.fig.walk .l2{animation:step .35s ease-in-out infinite alternate-reverse}
+@keyframes step{from{transform:rotate(-24deg)}to{transform:rotate(24deg)}}
+.fig .tag{position:absolute;top:-24px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:.7rem;font-weight:800;padding:2px 8px;border-radius:99px;background:#0b1322;border:1px solid var(--line);color:var(--tx)}
+.fig.me .tag{background:var(--green);color:#03140c;border-color:var(--green);font-size:.78rem;animation:hop 1s ease-in-out infinite}
+@keyframes hop{50%{transform:translate(-50%,-4px)}}
+.fig.me svg{filter:drop-shadow(0 0 10px rgba(34,224,138,.85))}
+.cap{position:absolute;left:0;right:0;bottom:8px;margin:0;text-align:center;font-size:.9rem;font-weight:700}
+#ringbar{position:fixed;left:12px;right:12px;top:calc(76px + env(safe-area-inset-top,0px));z-index:40;display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap;padding:12px;border-radius:14px;background:linear-gradient(90deg,var(--blue),var(--green));color:#03140c;font-weight:800;animation:glow 1s infinite;max-width:560px;margin:auto}
+#ringbar[hidden]{display:none}#ringbar .btn{background:#03140c;color:#fff}
+.office{position:absolute;left:4px;bottom:40px;width:80px;height:100px}
+.ofc{display:block;filter:drop-shadow(0 0 14px rgba(59,130,246,.4))}
+.qo{display:inline-block;width:120px;height:150px;flex:none}.qo .ofc{width:120px;height:150px}
+.cols.join{grid-template-columns:1fr}.qcard h3{font-size:1.6rem}
+@media(max-width:480px){.qo,.qo .ofc{width:92px;height:115px}.qcard h3{font-size:1.3rem}}
+.ofc .win{animation:lit 3s ease-in-out infinite}.ofc .w2{animation-delay:1.2s}
+@keyframes lit{50%{opacity:.3}}
+.ofc .door{transform-box:fill-box;transform-origin:left center;transition:transform .7s}
+.open .ofc .door{transform:scaleX(.2)}
+.ofc .wave{transform-box:fill-box;transform-origin:left center;animation:wave 1.1s ease-in-out infinite alternate}
+@keyframes wave{from{transform:skewY(-12deg) scaleX(1)}to{transform:skewY(12deg) scaleX(.8)}}
+.ofc .cap{animation:capb 2s ease-in-out infinite}
+@keyframes capb{50%{transform:translateY(-2px)}}
+.ofc .coin{transform-box:fill-box;transform-origin:center;animation:spiny 1.8s linear infinite}
+@keyframes spiny{50%{transform:scaleX(.1)}}
+.ofc .fall{animation:fall 2.4s ease-in infinite}
+@keyframes fall{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(38px);opacity:0}}
+.scan b{animation:dots 1s infinite;opacity:.2}.scan b:nth-child(2){animation-delay:.2s}.scan b:nth-child(3){animation-delay:.4s}
+@keyframes dots{50%{opacity:1}}
+.clbar{height:6px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden;margin:6px 0}
+.clbar i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,var(--blue),var(--green));transition:width .5s cubic-bezier(.3,1.4,.5,1)}
+.cl.done .clbar i{animation:flash .8s 2}@keyframes flash{50%{filter:brightness(1.8)}}
+.chk2{list-style:none;padding:0;margin:8px 0}.chk2 li{animation:liIn .5s both}
+@keyframes liIn{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+.chk2 label{display:flex;gap:10px;align-items:center;padding:8px 10px;margin:4px 0;border-radius:10px;border:1px solid var(--line);color:var(--tx);cursor:pointer;font-size:.95rem;transition:background .2s,transform .2s}
+.chk2 label:hover{background:rgba(59,130,246,.12);transform:translateX(3px)}
+.chk2 input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.bx{flex:none;width:22px;height:22px;border-radius:7px;border:2px solid var(--blue);display:grid;place-items:center;transition:background .25s,border-color .25s,transform .25s}
+.bx svg{width:16px;height:16px;fill:none;stroke:#03140c;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:22;stroke-dashoffset:22;transition:stroke-dashoffset .35s .1s}
+input:checked+.bx{background:var(--green);border-color:var(--green);transform:scale(1.15)}input:checked+.bx svg{stroke-dashoffset:0}
+input:checked~.tx{text-decoration:line-through;color:var(--mut)}
+input:focus-visible+.bx{outline:2px solid var(--green);outline-offset:2px}
+#botfab{position:fixed;right:14px;bottom:calc(var(--fh,70px) + 14px);z-index:44;width:58px;height:58px;border-radius:50%;border:0;cursor:pointer;background:linear-gradient(135deg,var(--blue),var(--green));display:grid;place-items:center;box-shadow:0 8px 28px rgba(59,130,246,.5);animation:fab 2.6s ease-in-out infinite}
+@keyframes fab{50%{transform:translateY(-5px);box-shadow:0 14px 34px rgba(34,224,138,.5)}}
+.eye{animation:blinkeye 4s infinite;transform-box:fill-box;transform-origin:center}@keyframes blinkeye{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+.ant{animation:lit 1.2s infinite}
+#botnudge{position:fixed;right:80px;bottom:calc(var(--fh,70px) + 26px);z-index:44;background:#0b1322;border:1px solid var(--green);border-radius:12px;padding:8px 12px;font-size:.85rem;animation:slide .5s both}
+#bot{position:fixed;right:12px;bottom:calc(var(--fh,70px) + 84px);z-index:45;width:min(380px,calc(100vw - 24px));height:min(480px,calc(100vh - var(--fh,70px) - 170px));min-height:260px;display:flex;flex-direction:column;background:#08101e;border:1px solid var(--line);border-radius:18px;box-shadow:0 20px 60px #000c;animation:rise .35s both;overflow:hidden}
+#bot[hidden],#botnudge[hidden]{display:none}
+.bh{display:flex;align-items:center;gap:6px;padding:12px 14px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,rgba(59,130,246,.2),rgba(34,224,138,.12))}
+#bm{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.bb{max-width:90%;animation:rise .3s both}.bb.me{align-self:flex-end}
+.bt{padding:9px 12px;border-radius:14px;white-space:pre-wrap;font-size:.92rem;background:rgba(59,130,246,.14);border:1px solid var(--line)}
+.bb.me .bt{background:linear-gradient(90deg,var(--blue),#1fb589);color:#03140c;font-weight:600;border:0}
+.bb .src{margin:5px 6px 0 0}.bb .bchip{margin-top:5px}
+.ty{display:inline-flex;gap:4px}.ty i{width:7px;height:7px;border-radius:50%;background:var(--green);opacity:.25;animation:dots 1s infinite}.ty i:nth-child(2){animation-delay:.2s}.ty i:nth-child(3){animation-delay:.4s}
+#bc{display:flex;gap:6px;overflow-x:auto;padding:6px 12px}
+.bchip{flex:none;font:inherit;font-size:.8rem;color:var(--tx);background:transparent;border:1px solid var(--green);border-radius:99px;padding:5px 11px;cursor:pointer}.bchip:hover{background:rgba(34,224,138,.15)}
+#bf{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}#bf input{margin:0}
+.lb h2{margin:0}.tot{text-align:right}.tot b{display:block;font-size:2.6rem;line-height:1;color:var(--green)}
+.lr{position:absolute;left:0;right:0;height:74px;display:flex;align-items:center;gap:14px;padding:8px 14px;border-radius:14px;background:rgba(59,130,246,.08);border:1px solid var(--line);transform:translateY(calc(var(--r,0)*84px));transition:transform .9s cubic-bezier(.3,1.25,.4,1),border-color .4s,box-shadow .4s}
+.lr[data-k="1"]{border-color:#ffd166;box-shadow:0 0 24px rgba(255,209,102,.25);background:linear-gradient(90deg,rgba(255,209,102,.12),rgba(59,130,246,.08))}
+.lr[data-k="2"]{border-color:#c0c8d8}.lr[data-k="3"]{border-color:#cd8f5b}
+.rk{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:1.2rem;background:#0b1322;border:2px solid var(--blue)}
+.lr[data-k="1"] .rk{border-color:#ffd166;font-size:1.5rem;animation:hop 1.4s ease-in-out infinite}
+.lm{flex:1;min-width:0}.lm .row{flex-wrap:nowrap}
+.pbar{height:9px;border-radius:9px;background:rgba(255,255,255,.08);margin:6px 0 4px;overflow:hidden}
+.pbar i{display:block;height:100%;width:4%;border-radius:9px;background:linear-gradient(90deg,var(--blue),var(--green));transition:width 1s cubic-bezier(.3,1.2,.4,1);position:relative;overflow:hidden}
+.pbar i::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.5) 50%,transparent 70%);background-size:200% 100%;animation:sh 2.2s infinite}
+.lv{text-align:center;min-width:64px;position:relative}.lv b{display:block;font-size:2rem;line-height:1;color:var(--green)}
+.plus{position:absolute;right:0;top:-6px;color:var(--green);font-weight:900;animation:plus 1.2s forwards}@keyframes plus{to{transform:translateY(-26px);opacity:0}}
+.nr{display:flex;align-items:center;gap:12px;padding:7px 10px;margin-top:6px;border-radius:10px;background:rgba(59,130,246,.1);border:1px solid var(--line)}.nr b{font-size:1.2rem}.nr small{margin-left:auto}
+.nk{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--blue);color:#fff;font-weight:800;font-size:.8rem}.nr.new{animation:slide .6s both;border-color:var(--green)}
+.rr{display:flex;gap:10px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--line)}.rr small{margin-left:auto}.rr.new{animation:slide .5s both}
+.gbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:12px 16px;font-size:1rem}
+.gmark{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--tx);color:var(--bg);font-weight:900;font-size:.85rem;flex:none}
+.or{display:flex;align-items:center;gap:10px;margin:14px 0 6px;color:var(--mut);font-size:.8rem}.or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
+.gacc{width:100%;display:flex;align-items:center;gap:12px;text-align:left;margin:8px 0 0;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(59,130,246,.08);color:var(--tx);font:inherit;cursor:pointer;transition:background .2s,border-color .2s}
+.gacc:hover{background:rgba(59,130,246,.18);border-color:var(--green)}.gacc b{display:block;line-height:1.2}.gacc small{display:block}
+.gav{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#03140c;background:linear-gradient(135deg,var(--blue),var(--green));flex:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<header><div class="bar"><a href="#join" class="logo">Queue<span>Flow</span></a><nav id="nav" aria-label="Main"></nav></div></header>
+<main id="app"></main>
+<footer><span><i class="dot"></i> Demo mode: built-in mock backend (no server)</span><label><input type="checkbox" id="crowd" checked>Simulate crowd</label><label><input type="checkbox" id="auto" checked>Auto counter (15 s per person)</label><label><input type="checkbox" id="voice" checked>🔊 Voice</label><button class="btn ghost sm" data-a="testring">Test ring</button></footer>
+<div id="ringbar" hidden role="alert"><span>🔔 It’s your turn! Please go to the counter</span><button class="btn sm" data-a="stopring">Stop ringing</button></div>
+<button id="botfab" data-a="bot" aria-label="Open QueueBot help assistant" aria-expanded="false"><svg viewBox="0 0 40 40" width="32" height="32" aria-hidden="true"><line x1="20" y1="6" x2="20" y2="10" stroke="#03140c" stroke-width="2.5" stroke-linecap="round"/><circle class="ant" cx="20" cy="4.5" r="2.6" fill="#03140c"/><rect x="6" y="10" width="28" height="23" rx="8" fill="#03140c"/><circle class="eye" cx="14" cy="21" r="3.4" fill="#22e08a"/><circle class="eye" cx="26" cy="21" r="3.4" fill="#22e08a"/><path d="M14 28q6 3 12 0" stroke="#3b82f6" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
+<div id="botnudge" hidden>New here? Ask me anything 👋</div>
+<section id="bot" hidden role="dialog" aria-label="QueueBot assistant"><div class="bh"><b>🤖 QueueBot</b><small> · guide for new visitors</small><button class="btn ghost sm" data-a="bot" aria-label="Close assistant" style="margin-left:auto">✕</button></div><div id="bm" aria-live="polite"></div><div id="bc"></div><form id="bf" autocomplete="off"><input id="bi" placeholder="Ask about tokens, offices, documents…" aria-label="Message to QueueBot" maxlength="200"><button class="btn sm" id="bs">Send</button></form></section>
+<div id="toasts" aria-live="polite"></div>
+<dialog id="gdlg" aria-labelledby="gt"><h3 id="gt">Continue with Google</h3><p class="mut" style="margin-top:0">Demo mode: pick a sample account. On a live site, this step opens Google's own sign-in window.</p><div id="gl"></div><button type="button" class="btn ghost" data-a="gclose" style="width:100%;margin-top:12px">Cancel</button></dialog>
+<dialog id="dlg"><form method="dialog"><h3 id="dt"></h3><p id="dm" class="mut"></p><div class="row"><button value="no" class="btn ghost">Cancel</button><button value="yes" class="btn">Confirm</button></div></form></dialog>
+<script>
+const $=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+const dur=ms=>ms<60000?'<1 min':Math.floor(ms/60000)+' min';
+const pad=n=>n?'#'+String(n).padStart(3,'0'):'—';
+const D=ms=>new Promise(r=>setTimeout(r,ms));
+const err=(status,code,message)=>{throw{status,code,message}};
+/* ---------- Mock backend (swap this object for fetch calls to the real API) ---------- */
+const M=60000;let me=null,gid=0;
+const TURN=15;/* seconds each person's turn lasts at the counter */
+const wt=s=>s<60?s+' sec':Math.floor(s/60)+' min'+(s%60?' '+(s%60)+' sec':'');
+const users=[{id:'v1',name:'Aarav (visitor)',email:'visitor1@demo.edu',pw:'demo123',role:'visitor'},{id:'v2',name:'Diya (visitor)',email:'visitor2@demo.edu',pw:'demo123',role:'visitor'},{id:'s1',name:'Admissions Staff',email:'admissions@demo.edu',pw:'demo123',role:'staff',qs:['q1']},{id:'s2',name:'Accounts Staff',email:'accounts@demo.edu',pw:'demo123',role:'staff',qs:['q2']}];
+const Q=[{id:'q1',name:'Admissions Office',status:'open'},{id:'q2',name:'Accounts Office',status:'open'}];
+const T=[],seqs={q1:0,q2:0};
+const add=(q,u,st,ago=0,cal,srv)=>{T.push({id:'t'+(++gid),q,seq:++seqs[q],u,st,iss:Date.now()-ago*M,cal:cal&&Date.now()-cal*M,srv:srv&&Date.now()-srv*M})};
+add('q1','g1','served',30,26,22);add('q1','g2','served',24,20,16);add('q1','g3','called',14,1);[12,9,7,4].forEach((a,i)=>add('q1','g'+(4+i),'waiting',a));
+add('q2','g8','served',20,16,11);add('q2','g9','called',10,1);[8,5,2].forEach((a,i)=>add('q2','g'+(10+i),'waiting',a));
+const act=t=>t.st=='waiting'||t.st=='called';
+const ahead=t=>T.filter(x=>x.q==t.q&&x.st=='waiting'&&x.seq<t.seq).length;
+const staffOf=q=>{if(!me)err(401,'UNAUTHORIZED','Please log in');if(me.role!='staff'||!me.qs.includes(q))err(403,'FORBIDDEN','You are not assigned to this queue')};
+const avgMin=q=>{const d=T.filter(t=>t.q==q&&t.srv&&t.cal).map(t=>t.srv-t.cal);return d.length?Math.max(2,Math.round(d.reduce((a,b)=>a+b)/d.length/M)):4};
+function core(q,u){const Qu=Q.find(x=>x.id==q);if(!Qu)err(404,'NOT_FOUND','Queue not found');if(Qu.status!='open')err(409,'QUEUE_NOT_OPEN','This queue is '+Qu.status+' right now');
+ if(T.some(t=>t.q==q&&t.u==u&&act(t)))err(409,'DUPLICATE','You already have an active token in this queue');
+ const t={id:'t'+(++gid),q,seq:Math.max(0,...T.filter(x=>x.q==q).map(x=>x.seq))+1,u,st:'waiting',iss:Date.now()};seqs[q]=t.seq;T.push(t);return{...t,ahead:ahead(t)}}
+const api={
+ async login(email,pw){await D(300);const u=users.find(x=>x.email==email.toLowerCase()&&x.pw==pw);if(!u)err(401,'BAD_CREDENTIALS','Wrong email or password');return u},
+ async register(name,email,pw){await D(300);if(users.some(x=>x.email==email.toLowerCase()))err(409,'EMAIL_TAKEN','Email already registered');const u={id:'u'+(++gid),name,email:email.toLowerCase(),pw,role:'visitor'};users.push(u);return u},
+ async googleLogin(g){await D(350);const e=g.email.toLowerCase();let u=users.find(x=>x.email==e);if(!u){u={id:'u'+(++gid),name:g.name,email:e,pw:null,role:'visitor',google:true};users.push(u)}return u},
+ async queues(){await D(150);return Q.map(q=>({...q,waiting:T.filter(t=>t.q==q.id&&t.st=='waiting').length,serving:(T.filter(t=>t.q==q.id&&t.st=='called').pop()||{}).seq||null}))},
+ async join(q){await D(300);if(!me)err(401,'UNAUTHORIZED','Please log in');return core(q,me.id)},
+ async simJoin(q){await D(200);return Promise.all([core(q,'sim'+(++gid)),core(q,'sim'+(++gid))])},
+ async mine(){await D(120);if(!me)err(401,'UNAUTHORIZED','Please log in');const l=T.filter(t=>t.u==me.id);const t=l.filter(act).pop()||l.pop();return t?{...t,queue:Q.find(x=>x.id==t.q).name,ahead:ahead(t)}:null},
+ async cancel(id){await D(250);const t=T.find(x=>x.id==id);if(!t||t.u!=me.id)err(403,'FORBIDDEN','Not your token');if(t.st!='waiting')err(409,'CONFLICT','Only waiting tokens can be cancelled');t.st='cancelled'},
+ async stats(){await D(80);return Q.map(q=>{const L=T.filter(t=>t.q==q.id),w=L.filter(t=>t.st=='waiting').sort((a,b)=>a.seq-b.seq),c=L.filter(t=>t.st=='called').pop();return{id:q.id,name:q.name,status:q.status,served:L.filter(t=>t.st=='served').length,noshow:L.filter(t=>t.st=='no_show').length,waiting:w.length,now:c?c.seq:null,avg:avgMin(q.id),next:w.slice(0,5).map(t=>t.seq),recent:L.filter(t=>t.st=='served').sort((a,b)=>b.srv-a.srv).slice(0,5).map(t=>({seq:t.seq,at:t.srv}))}})},
+ async line(q){await D(80);const c=T.filter(t=>t.q==q&&t.st=='called').pop();return{called:c?c.seq:null,waiting:T.filter(t=>t.q==q&&t.st=='waiting').sort((a,b)=>a.seq-b.seq).map(t=>t.seq)}},
+ async board(q){await D(100);const Qu=Q.find(x=>x.id==q),w=T.filter(t=>t.q==q&&t.st=='waiting').sort((a,b)=>a.seq-b.seq);return{queue:Qu,now:(T.filter(t=>t.q==q&&t.st=='called').pop()||{}).seq||null,next:w.slice(0,5).map(t=>t.seq),waiting:w.length}},
+ async myQueues(){return Q.filter(q=>me.qs.includes(q.id))},
+ async console(q){await D(100);staffOf(q);const w=T.filter(t=>t.q==q&&t.st=='waiting').sort((a,b)=>a.seq-b.seq);return{queue:Q.find(x=>x.id==q),waiting:w,current:T.find(t=>t.q==q&&t.st=='called')||null}},
+ async callNext(q){await D(300);staffOf(q);const t=T.filter(x=>x.q==q&&x.st=='waiting').sort((a,b)=>a.seq-b.seq)[0];if(!t)err(404,'NOT_FOUND','No one waiting');t.st='called';t.cal=Date.now();return t},
+ async finish(id,st){await D(250);const t=T.find(x=>x.id==id);if(!t)err(404,'NOT_FOUND','Token not found');staffOf(t.q);if(t.st!='called')err(409,'CONFLICT','Token is not currently called');t.st=st;if(st=='served')t.srv=Date.now()},
+ async setStatus(q,s){await D(200);staffOf(q);Q.find(x=>x.id==q).status=s},
+ async demoCall(q){await D(200);const t=T.filter(x=>x.q==q&&x.st=='waiting').sort((a,b)=>a.seq-b.seq)[0];if(!t)err(404,'NOT_FOUND','No one waiting');T.filter(x=>x.q==q&&x.st=='called').forEach(x=>{x.st='served';x.srv=Date.now()});t.st='called';t.cal=Date.now()},
+ async estimate(q){await D(150);const t=T.find(x=>x.id==q);const n=ahead(t),sec=(n+1)*TURN;return{source:'mock',seconds:sec,text:wt(sec),message:n?`${n} ${n==1?'person is':'people are'} ahead, each takes about ${TURN} sec. Grab a chai, we’re holding your spot.`:'You’re next. Stay close to the counter!'}},
+ async prepare(name,p){await D(400);const k=(name+' '+p).toLowerCase();let L=['Student ID card','One passport-size photo','Copies of your documents'];
+  if(/admission|enrol|course|branch/.test(k))L=['Admit card or offer letter','Class 10 and 12 marksheets (originals + copies)','Fee payment receipt','4 passport-size photos','Transfer or migration certificate'];
+  if(/fee|account|refund|receipt|scholar/.test(k))L=['Student ID card','Previous fee receipt','Bank passbook copy (for refunds)','Application form, signed'];
+  return{source:'mock',items:L,message:'Here’s a quick checklist for your visit.'}}
+};
+/* ---------- UI helpers ---------- */
+function toast(m,t=''){const e=document.createElement('div');e.className='toast '+t;e.textContent=m;$('#toasts').append(e);setTimeout(()=>e.remove(),3800)}
+const ask=(t,m)=>new Promise(r=>{$('#dt').textContent=t;$('#dm').textContent=m;const d=$('#dlg');d.returnValue='';d.onclose=()=>r(d.returnValue=='yes');d.showModal()});
+const srcB=s=>s=='api'?'<span class="src live">AI (live API)</span>':'<span class="src">Demo mode (mock)</span>';
+const sk=n=>Array(n).fill('<div class="card sk"></div>').join('');
+const errBox=(m,a='retry')=>`<div class="errbox" role="alert">${esc(m)}<br><button class="btn ghost sm" data-a="${a}">Try again</button></div>`;
+let route='',timer=null,Qs=[],busy=false,prevSt=null,boardQ='all',conQ=null,lastNow={},lastNext={};
+const poll=(f,ms)=>{f();timer=setInterval(f,ms)};
+const sp=t=>`<span class="sp"></span>${t}`;
+function nav(){const l=[['join','Join Queue'],['token','My Token'],['board','Live Board']];if(me&&me.role=='staff')l.push(['console','Counter Console']);
+ $('#nav').innerHTML=l.map(([r,t])=>`<a href="#${r}" class="${route==r?'on':''}">${t}</a>`).join('')+(me?`<span class="who">${esc(me.name)}</span><button data-a="logout" class="btn ghost sm">Logout</button>`:'<a href="#auth" class="btn sm">Login</a>')}
+/* ---------- Pages ---------- */
+const P={};
+P.join=()=>{app.innerHTML=`<section class="hero"><p class="eyebrow"><i class="dot"></i> Live · GLA University</p><h1>Skip the crowd.<br><span class="grad">Hold your place.</span></h1><p class="mut">Join an office queue from your phone and watch your turn get closer in real time.</p></section>
+<div class="cols join"><div><div id="joined"></div><div id="qs" class="grid">${sk(2)}</div><button class="btn ghost sm" data-a="sim">Demo: fire 2 simultaneous joins</button></div>
+<aside class="card"><h3>What should I bring?</h3><p class="mut" style="margin-top:0">Get a quick document checklist.</p><form id="prep" novalidate><label for="pq">Office</label><select id="pq"></select><label for="pp">Purpose of your visit</label><input id="pp" placeholder="e.g. fee refund, admission form"><p class="err" id="pe"></p><button class="btn" style="width:100%">Get checklist</button></form><div id="po" style="margin-top:12px"></div></aside></div>`;poll(loadQs,5000)};
+async function loadQs(){try{Qs=await api.queues();const el=$('#qs');if(!el)return;
+ el.innerHTML=Qs.length?Qs.map(q=>`<article class="card qcard"><div class="row"><div style="display:flex;gap:16px;align-items:center"><span class="qo ${q.serving?'open':''}">${office(/account/i.test(q.name)?'acc':'adm')}</span><h3>${esc(q.name)}</h3></div><span class="badge ${q.status}">${q.status}</span></div><div class="stats"><div><b>${q.waiting}</b><small>waiting</small></div><div><b>${pad(q.serving)}</b><small>now serving</small></div></div><button class="btn" style="width:100%" data-a="join" data-q="${q.id}" ${q.status!='open'?'disabled':''}>Join Queue</button></article>`).join(''):'<div class="empty">No queues are open today.</div>';
+ const s=$('#pq');if(s&&!s.options.length)s.innerHTML=Qs.map(q=>`<option>${esc(q.name)}</option>`).join('')}catch(e){$('#qs')&&($('#qs').innerHTML=errBox('Couldn’t load queues.'))}}
+async function doJoin(q){if(!me){toast('Log in to join a queue','warn');location.hash='auth';return}
+ const qu=Qs.find(x=>x.id==q);if(!await ask('Join '+qu.name+'?','You’ll receive the next available token number.'))return;
+ try{const t=await api.join(q);$('#joined').innerHTML=`<div class="card joined"><small>Your token for ${esc(qu.name)}</small><div class="big pop">${pad(t.seq)}</div><p><b>${t.ahead}</b> ${t.ahead==1?'person':'people'} ahead of you</p><a class="btn" href="#token">Open My Token</a></div>`;toast('You’re in! Token '+pad(t.seq),'ok');loadQs()}
+ catch(e){toast(e.message,e.status==409?'warn':'err')}}
+P.token=()=>{figs={};app.innerHTML='<h1 style="font-size:2rem">My <span class="grad">Token</span></h1><div id="scene" class="card scene" hidden role="img" aria-label="Live view of the people in line"><div class="office" id="office"></div><div class="floor"></div><div id="ppl"></div><p class="cap" id="cap" aria-live="polite"></p></div><div id="tk">'+sk(1)+'</div>';prevSt=null;poll(loadTk,5000)};
+const bld=(label,roof,extra)=>`<svg class="ofc" viewBox="0 0 80 100" width="80" height="100" role="img" aria-label="${label} Office">${extra}<polygon points="6,34 40,16 74,34" fill="#173a73" stroke="#3b82f6"/><rect x="10" y="34" width="60" height="58" fill="#0c1c3a" stroke="#3b82f6"/><rect x="14" y="39" width="52" height="11" rx="2" fill="#0b2a5a" stroke="#22e08a" stroke-opacity=".5"/><text x="40" y="47.5" text-anchor="middle" font-size="6.2" font-weight="800" fill="#22e08a" font-family="sans-serif">${label.toUpperCase()}</text><rect class="win" x="15" y="56" width="13" height="12" rx="1" fill="#ffd166"/><rect class="win w2" x="52" y="56" width="13" height="12" rx="1" fill="#ffd166"/><rect x="33" y="64" width="14" height="28" fill="#04101f"/><g class="door"><rect x="33" y="64" width="14" height="28" fill="#22e08a"/><circle cx="44" cy="79" r="1.3" fill="#03140c"/></g><rect x="0" y="92" width="80" height="3" rx="1.5" fill="#16233f"/>${roof}</svg>`;
+const office=k=>k=='acc'?bld('Accounts','<g class="coin"><circle cx="40" cy="8" r="8" fill="#ffd166" stroke="#e0a82e"/><text x="40" y="11.5" text-anchor="middle" font-size="10" font-weight="900" fill="#7a5200" font-family="sans-serif">₹</text></g>','<circle class="fall" cx="68" cy="6" r="3.5" fill="#ffd166"/>'):bld('Admissions','<g class="cap"><rect x="33" y="11" width="14" height="5" rx="1" fill="#16a864"/><polygon points="40,3 56,9 40,15 24,9" fill="#22e08a"/><line x1="56" y1="9" x2="56" y2="18" stroke="#22e08a" stroke-width="1.5"/></g>','<line x1="68" y1="6" x2="68" y2="32" stroke="#9dbfff" stroke-width="1.5"/><path class="wave" d="M68 6h11l-3 4 3 4H68z" fill="#22e08a"/>');
+let figs={};
+const COL=['#3b82f6','#2f6bd8','#5b9bff','#4a7fe0'];
+const human=(s,me)=>`<div class="tag">${me?'YOU · ':''}${pad(s)}</div><svg viewBox="0 0 40 84" width="40" height="84" aria-hidden="true"><line class="l1" x1="16" y1="50" x2="16" y2="79" stroke="#16233f" stroke-width="6" stroke-linecap="round"/><line class="l2" x1="24" y1="50" x2="24" y2="79" stroke="#16233f" stroke-width="6" stroke-linecap="round"/><path d="M9 26q11-8 22 0v25H9z" fill="currentColor"/><line x1="9" y1="28" x2="5" y2="47" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><line x1="31" y1="28" x2="35" y2="47" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><circle cx="20" cy="12" r="8.5" fill="#f1c9a5"/><path d="M11.5 11a8.5 8.5 0 0117 0z" fill="#141414"/></svg>`;
+async function sceneUpdate(t){const sc=$('#scene');if(!sc)return;
+ if(!t||!(t.st=='waiting'||t.st=='called')){sc.hidden=true;figs={};$('#ppl').innerHTML='';return}
+ let L;try{L=await api.line(t.q)}catch(e){return}
+ if(!$('#scene'))return;sc.hidden=false;const box=$('#ppl');const k=/account/i.test(t.queue)?'acc':'adm',o=$('#office');if(o.dataset.k!=k){o.dataset.k=k;o.innerHTML=office(k)}o.classList.toggle('open',!!L.called);
+ const order=(L.called?[L.called]:[]).concat(L.waiting),mi=order.indexOf(t.seq),keep=order.slice(0,Math.max(mi,0)+3);
+ const gap=Math.max(24,Math.min(58,(sc.clientWidth-92-50)/Math.max(1,keep.length-1)));box.style.setProperty('--gap',gap+'px');
+ Object.keys(figs).forEach(k=>{if(!keep.includes(+k)){const f=figs[k];delete figs[k];f.classList.remove('in');f.classList.add('walk');f.style.setProperty('--i',-1);setTimeout(()=>f.remove(),1300)}});
+ keep.forEach((s,i)=>{let f=figs[s];const me=s==t.seq;
+  if(!f){f=figs[s]=document.createElement('div');f.className='fig'+(me?' me':'');f.style.color=me?'#22e08a':COL[s%4];f.style.setProperty('--d',(s%5)*.3+'s');f.innerHTML=human(s,me);f.style.setProperty('--i',i+1);box.append(f);f.offsetWidth;requestAnimationFrame(()=>{f.classList.add('in');f.style.setProperty('--i',i)})}
+  else if(+f.dataset.i!==i){f.classList.add('walk');f.style.setProperty('--i',i);clearTimeout(f._w);f._w=setTimeout(()=>f.classList.remove('walk'),1200)}
+  f.dataset.i=i;f.style.zIndex=50-i});
+ $('#cap').textContent=t.st=='called'?'It’s your turn. Please head to the counter!':`${t.ahead} ${t.ahead==1?'person':'people'} ahead of you · you’re number ${t.ahead+1} in line`}
+async function loadTk(){const el=$('#tk');if(!el)return;try{const t=await api.mine();sceneUpdate(t);
+ if(!t){el.innerHTML='<div class="empty">You don’t have a token yet.<br><a class="btn sm" href="#join" style="margin-top:10px">Join a queue</a></div>';return}
+ prevSt=t.st;
+ let est='';if(t.st=='waiting'){const e=await api.estimate(t.id);est=`<hr><small>Estimated wait</small><div style="font-size:1.6rem;font-weight:800" class="grad">~${e.text}</div><p style="margin:4px 0">${esc(e.message)}</p>${srcB(e.source)}`}
+ el.innerHTML=`${t.st=='called'?'<div class="banner" role="alert">🔔 Please go to the counter <button class="btn ghost sm" data-a="stopring">Stop ringing</button></div>':''}<div class="card ticket ${t.st=='called'?'glow':''}"><small>${esc(t.queue)}</small><div class="big ${t.st=='called'?'pop':''}">${pad(t.seq)}</div><span class="chip ${t.st}">${t.st.replace('_',' ')}</span><hr><div class="facts"><div><b>${t.st=='waiting'?t.ahead+1:'—'}</b><small>position</small></div><div><b>${t.st=='waiting'?t.ahead:'—'}</b><small>ahead</small></div><div><b>${fmt(t.iss)}</b><small>issued</small></div></div>${est}
+ ${t.st=='waiting'?`<hr><button class="btn ghost" data-a="speak">🔊 Tell me my position</button> <button class="btn danger" data-a="cancel" data-id="${t.id}">Cancel token</button>`:''}</div>
+ `}
+ catch(e){el.innerHTML=errBox('Couldn’t load your token.','retry')}}
+P.board=async()=>{const qs=await api.queues();app.innerHTML=`<div class="row"><h1 style="font-size:2rem;margin:0">Live <span class="grad">Board</span> <i class="dot"></i></h1><div class="row"><select id="bq" aria-label="Queue" style="width:auto;margin:0"><option value="all">All queues</option>${qs.map(q=>`<option value="${q.id}" ${boardQ==q.id?'selected':''}>${esc(q.name)}</option>`).join('')}</select><button class="btn ghost sm" data-a="fs">Full screen</button></div></div><div id="bd" style="margin-top:14px">${sk(2)}</div>`;poll(()=>lbd(qs),3000)};
+const tween=(el,to)=>{const from=+el.textContent||0;if(from===to)return;el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');const t0=performance.now(),f=n=>{const p=Math.min(1,(n-t0)/700);el.textContent=Math.round(from+(to-from)*p);if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)};
+let seenSrv=new Set();
+async function lbd(){const el=$('#bd');if(!el)return;try{const S=await api.stats(),view=boardQ=='all'?S:S.filter(s=>s.id==boardQ);
+ if(!el.dataset.b){el.dataset.b=1;seenSrv=new Set();
+  el.innerHTML=`<section class="card lb"><div class="row"><h2>🏆 Leaderboard <small class="mut">· served today</small></h2><div class="tot"><b id="lt">0</b><small>total served</small></div></div><div id="lrows" style="position:relative;height:${view.length*84}px;margin-top:14px">${view.map(s=>`<div class="lr" id="lr-${s.id}"><span class="rk"></span><div class="lm"><div class="row"><b>${esc(s.name)}</b><span class="badge"></span></div><div class="pbar"><i></i></div><small class="mut"></small></div><div class="lv"><b>0</b><small>served</small></div></div>`).join('')}</div></section><div class="bgrid" style="margin-top:16px">${view.map(s=>`<section class="card" id="lp-${s.id}" style="text-align:center"><div class="row"><h2>${esc(s.name)}</h2><span class="badge"></span></div><small>NOW SERVING</small><div class="giant">—</div><div style="text-align:left"><small>NEXT UP</small><div class="nx"></div></div></section>`).join('')}</div><section class="card" style="margin-top:16px"><h3>✅ Recently served</h3><div id="rec"></div></section>`}
+ if(!$('#lrows'))return;
+ const mx=Math.max(1,...view.map(s=>s.served));tween($('#lt'),view.reduce((a,s)=>a+s.served,0));
+ [...view].sort((a,b)=>b.served-a.served||a.name.localeCompare(b.name)).forEach((s,i)=>{const r=$('#lr-'+s.id);r.style.setProperty('--r',i);r.dataset.k=i+1;r.querySelector('.rk').textContent=i==0?'👑':i+1;
+  const bg=r.querySelector('.badge');bg.className='badge '+s.status;bg.textContent=s.status;r.querySelector('.pbar i').style.width=Math.max(4,s.served/mx*100)+'%';
+  r.querySelector('small.mut').textContent=`${s.waiting} waiting · ${TURN} sec per turn · ${s.noshow} no-show`;
+  const v=r.querySelector('.lv b');if(r.dataset.s!==undefined&&s.served>+r.dataset.s){const pl=document.createElement('span');pl.className='plus';pl.textContent='+'+(s.served-r.dataset.s);r.querySelector('.lv').append(pl);setTimeout(()=>pl.remove(),1300)}r.dataset.s=s.served;tween(v,s.served)});
+ view.forEach(s=>{const p=$('#lp-'+s.id);if(!p)return;const g=p.querySelector('.giant'),bg=p.querySelector('.badge'),ch=lastNow[s.id]!==undefined&&lastNow[s.id]!==s.now,old=lastNext[s.id]||[];lastNow[s.id]=s.now;lastNext[s.id]=s.next;
+  bg.className='badge '+s.status;bg.textContent=s.status;g.textContent=pad(s.now);if(ch){g.classList.remove('pop');void g.offsetWidth;g.classList.add('pop')}
+  p.querySelector('.nx').innerHTML=s.next.length?s.next.map((n,i)=>`<div class="nr ${old.includes(n)?'':'new'}"><span class="nk">${i+1}</span><b>${pad(n)}</b><small>~${wt((i+1)*TURN)}</small></div>`).join(''):'<small class="mut">Nobody waiting</small>'});
+ const rc=view.flatMap(s=>s.recent.map(x=>({...x,name:s.name,k:s.id+'-'+x.seq}))).sort((a,b)=>b.at-a.at).slice(0,6);
+ $('#rec').innerHTML=rc.length?rc.map(x=>{const n=!seenSrv.has(x.k);seenSrv.add(x.k);return`<div class="rr ${n?'new':''}">✅ <b>${pad(x.seq)}</b><span>${esc(x.name)}</span><small>${dur(Date.now()-x.at)} ago</small></div>`}).join(''):'<small class="mut">No one served yet.</small>'}
+ catch(e){el.innerHTML=errBox('Board unavailable.')}}
+async function loadBd(qs){const el=$('#bd');if(!el)return;try{const ids=boardQ=='all'?qs.map(q=>q.id):[boardQ];const bs=await Promise.all(ids.map(api.board));
+ el.innerHTML=bs.map(b=>{const id=b.queue.id,changed=lastNow[id]!==undefined&&lastNow[id]!==b.now,old=lastNext[id]||[];lastNow[id]=b.now;lastNext[id]=b.next;
+ return`<section class="card" style="text-align:center"><div class="row"><h2>${esc(b.queue.name)}</h2><span class="badge ${b.queue.status}">${b.queue.status}</span></div><small>NOW SERVING</small><div class="giant ${changed?'pop':''}">${pad(b.now)}</div><div class="row" style="text-align:left;align-items:flex-end"><div><small>NEXT UP</small><div class="chips">${b.next.length?b.next.map(n=>`<span class="${old.includes(n)?'':'new'}">${pad(n)}</span>`).join(''):'<small>Nobody waiting</small>'}</div></div><div class="wc" style="text-align:center"><b>${b.waiting}</b><small>waiting</small></div></div></section>`}).join('')}
+ catch(e){el.innerHTML=errBox('Board unavailable.')}}
+P.console=async()=>{const mq=await api.myQueues();if(!mq.length){app.innerHTML='<div class="empty">No queues are assigned to you.</div>';return}
+ if(!mq.some(q=>q.id==conQ))conQ=mq[0].id;
+ app.innerHTML=`<div class="row"><h1 style="font-size:2rem;margin:0">Counter <span class="grad">Console</span></h1><select id="cq" aria-label="Assigned queue" style="width:auto;margin:0">${mq.map(q=>`<option value="${q.id}" ${conQ==q.id?'selected':''}>${esc(q.name)}</option>`).join('')}</select></div><div id="cn" style="margin-top:14px">${sk(1)}</div>`;poll(loadCn,3000)};
+let cnMsg='';
+async function loadCn(){const el=$('#cn');if(!el)return;try{const d=await api.console(conQ),dis=busy?'disabled':'';
+ el.innerHTML=`<div class="cons"><div class="card"><div class="row"><h3>${esc(d.queue.name)}</h3><span class="badge ${d.queue.status}">${d.queue.status}</span></div>
+ <div class="cur"><small>CURRENTLY CALLED</small><div class="big ${d.current?'pop':''}">${pad(d.current&&d.current.seq)}</div></div>
+ <button class="btn xl" data-a="next" ${dis||d.current?'disabled':''}>${busy?sp('Calling…'):'Call Next'}</button>
+ <p class="${cnMsg?'err':'mut'}" style="min-height:1.4em;margin:6px 0">${cnMsg||(d.current?'Serve or skip the current token first.':'')}</p>
+ <div class="row" style="margin-bottom:12px"><button class="btn ok" style="flex:1" data-a="serve" data-id="${d.current?d.current.id:''}" ${dis||!d.current?'disabled':''}>Serve</button><button class="btn danger" style="flex:1" data-a="skip" data-id="${d.current?d.current.id:''}" ${dis||!d.current?'disabled':''}>Skip (no-show)</button></div>
+ <small>Queue status</small><div class="seg">${['open','paused','closed'].map(s=>`<button class="btn ghost sm ${d.queue.status==s?'act':''}" data-a="status" data-s="${s}" ${dis}>${s}</button>`).join('')}</div></div>
+ <div class="card"><h3>Waiting list (${d.waiting.length})</h3>${d.waiting.length?`<div class="tw"><table><thead><tr><th>Seq</th><th>Issued</th><th>Waiting</th></tr></thead><tbody>${d.waiting.map(t=>`<tr><td><b>${pad(t.seq)}</b></td><td>${fmt(t.iss)}</td><td>${dur(Date.now()-t.iss)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No one waiting.</div>'}</div></div>`}
+ catch(e){el.innerHTML=e.status==403?'<div class="errbox">403: you are not assigned to this queue.</div>':errBox('Couldn’t load the console.')}}
+async function run(fn,ok){if(busy)return;busy=true;cnMsg='';await loadCn();try{const r=await fn();ok&&toast(ok,'ok')}catch(e){cnMsg=e.message;toast(e.message,e.status==404?'warn':'err')}busy=false;loadCn()}
+P.auth=()=>{app.innerHTML=`<div class="cols"><div class="card"><div class="tabs"><button class="btn sm act" data-a="tab" data-t="l">Login</button><button class="btn sm" data-a="tab" data-t="r">Register</button></div>
+ <button type="button" class="btn ghost gbtn" data-a="google"><span class="gmark" aria-hidden="true">G</span>Continue with Google <span class="src">demo</span></button><div class="or"><span>or use email</span></div>
+ <form id="af" novalidate><div id="nm" hidden><label for="an">Name</label><input id="an" autocomplete="name"></div><label for="ae">Email</label><input id="ae" type="email" autocomplete="email"><label for="ap">Password</label><input id="ap" type="password" autocomplete="current-password"><p class="err" id="aerr" role="alert"></p><button class="btn" style="width:100%" id="ab">Login</button></form></div>
+ <div class="card"><h3>Quick demo logins</h3><div class="demo" style="margin-top:0"><b>DEMO ONLY</b><br><button class="btn ghost sm" data-a="dl" data-e="visitor1@demo.edu">Join as test visitor</button><button class="btn ghost sm" data-a="dl" data-e="admissions@demo.edu">Staff: Admissions</button><button class="btn ghost sm" data-a="dl" data-e="accounts@demo.edu">Staff: Accounts</button><p class="mut" style="font-size:.8rem;margin:8px 0 0">All demo passwords: demo123</p></div></div></div>`;app.dataset.mode='l'};
+async function auth(email,pw,name){try{me=app.dataset.mode=='r'&&name?await api.register(name,email,pw):await api.login(email,pw);toast('Welcome, '+me.name,'ok');location.hash=me.role=='staff'?'console':'join'}catch(e){const x=$('#aerr');x?x.textContent=e.message:toast(e.message,'err')}}
+/* ---------- Events & router ---------- */
+document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,d=b.dataset;
+ if(a=='stopring')stopRing();else if(a=='testring')ring();else if(a=='join')doJoin(d.q);
+ else if(a=='sim'){try{const r=await api.simJoin(Qs.find(q=>q.status=='open').id);toast(`Two simultaneous requests got ${pad(r[0].seq)} and ${pad(r[1].seq)}`,'ok');loadQs()}catch(e){toast(e.message,'err')}}
+ else if(a=='retry')go();
+ else if(a=='logout'){me=null;toast('Logged out');location.hash='join';go()}
+ else if(a=='cancel'){if(await ask('Cancel your token?','You’ll lose your place in line.')){try{await api.cancel(d.id);toast('Token cancelled','ok');loadTk()}catch(e){toast(e.message,'err')}}}
+ else if(a=='democall'){try{await api.demoCall(d.q);loadTk()}catch(e){toast(e.message,'warn')}}
+ else if(a=='fs'){try{document.body.classList.toggle('tv');document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}}
+ else if(a=='next')run(()=>api.callNext(conQ));
+ else if(a=='serve')run(()=>api.finish(d.id,'served'),'Marked as served');
+ else if(a=='skip'){if(await ask('Skip this token?','It will be marked as no-show.'))run(()=>api.finish(d.id,'no_show'),'Marked as no-show')}
+ else if(a=='status')run(()=>api.setStatus(conQ,d.s),'Queue '+d.s);
+ else if(a=='tab'){const r=d.t=='r';app.dataset.mode=d.t;$('#nm').hidden=!r;$('#ab').textContent=r?'Create account':'Login';document.querySelectorAll('.tabs .btn').forEach(x=>x.classList.toggle('act',x==b))}
+ else if(a=='dl'){app.dataset.mode='l';auth(d.e,'demo123')}
+ else if(a=='google')pickGoogle();
+ else if(a=='gclose')$('#gdlg').close();
+ else if(a=='gpick'){$('#gdlg').close();b.disabled=true;try{me=await api.googleLogin({name:d.n,email:d.e});toast('Signed in with Google as '+me.name,'ok');location.hash='join'}catch(x){toast(x.message,'err')}}});
+const GACC=[['Aarav Sharma','aarav.demo@gmail.com'],['Diya Verma','diya.demo@gmail.com'],['Rohan Gupta','rohan.demo@gmail.com']];
+function pickGoogle(){$('#gl').innerHTML=GACC.map(([n,e])=>`<button type="button" class="gacc" data-a="gpick" data-n="${esc(n)}" data-e="${esc(e)}"><span class="gav" aria-hidden="true">${esc(n[0])}</span><span><b>${esc(n)}</b><small>${esc(e)}</small></span></button>`).join('');$('#gdlg').showModal()}
+document.addEventListener('change',e=>{if(e.target.id=='bq'){boardQ=e.target.value;go()}if(e.target.id=='cq'){conQ=e.target.value;cnMsg='';loadCn()}});
+document.addEventListener('submit',async e=>{if(e.target.closest('dialog'))return;e.preventDefault();
+ if(e.target.id=='prep'){const p=$('#pp').value.trim();$('#pe').textContent='';if(p.length<3){$('#pe').textContent='Please describe your purpose (at least 3 characters).';return}
+  $('#po').innerHTML='<p class="mut scan">Preparing your checklist<b>.</b><b>.</b><b>.</b></p>';try{const r=await api.prepare($('#pq').value,p);$('#po').innerHTML=`<div class="cl" data-n="${r.items.length}"><div class="clbar"><i></i></div><small class="mut"><b class="clc">0</b> / ${r.items.length} ready</small><ul class="chk2">${r.items.map((i,k)=>`<li style="animation-delay:${k*.14}s"><label><input type="checkbox"><span class="bx"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg></span><span class="tx">${esc(i)}</span></label></li>`).join('')}</ul></div><p class="mut" style="margin:4px 0">${esc(r.message)}</p>${srcB(r.source)}`}catch(x){$('#po').innerHTML=errBox('Assistant unavailable.')}}
+ if(e.target.id=='af'){const n=$('#an').value.trim(),m=$('#ae').value.trim(),p=$('#ap').value,x=$('#aerr'),reg=app.dataset.mode=='r';
+  if(reg&&n.length<2)return x.textContent='Enter your name (2+ characters).';if(!/^\S+@\S+\.\S+$/.test(m))return x.textContent='Enter a valid email address.';if(p.length<6)return x.textContent='Password must be at least 6 characters.';
+  x.textContent='';auth(m,p,reg?n:'')}});
+function go(){clearInterval(timer);let r=location.hash.slice(1)||'join';if(!P[r])r='join';
+ if(r=='token'&&!me){toast('Please log in to see your token','warn');r='auth'}
+ if(r=='console'&&(!me||me.role!='staff')){toast('Counter Console is for staff only','err');r=me?'join':'auth'}
+ if(('#'+r)!=location.hash)history.replaceState(null,'','#'+r);route=r;nav();P[r]()}
+addEventListener('hashchange',go);
+/* QueueBot: AI agent for new visitors (live via sample capability, mock fallback) */
+const SYS='You are QueueBot, a friendly assistant inside QueueFlow, the digital queue system for GLA University campus offices (Admissions Office: admissions, forms, marksheets, enrolment; Accounts Office: fees, refunds, scholarships, receipts). Help first-time visitors: how to register or log in, join a queue (Join Queue page, then confirm), what a token and its status mean (waiting, called, served, cancelled, no_show), the Live Board, cancelling a waiting token, the loud ring when their token is called, and which documents to bring. Rules: reply in under 70 words, plain text only, no markdown, warm tone. Use the live data given. Never invent fees, deadlines, opening hours or official policy; if unsure, say the office staff can confirm.';
+const CH=['How do I join a queue?','Which office should I visit?','What should I bring?','What do token statuses mean?','How long will I wait?'];
+const GO=[[/join|queue|office|fee|refund|scholar|admission|course|bring|document/,'Open Join Queue','join'],[/token|status|wait|position|called|cancel/,'Open My Token','token'],[/board|screen|serving/,'Open Live Board','board']];
+let botOpen=false,greeted=false,hist=[],botBusy=false,sampleP=null;
+const bm=$('#bm');
+const fh=()=>document.documentElement.style.setProperty('--fh',$('footer').offsetHeight+'px');fh();addEventListener('resize',fh);
+function bubble(role,text){const d=document.createElement('div');d.className='bb '+role;const p=document.createElement('div');p.className='bt';p.textContent=text;d.append(p);bm.append(d);bm.scrollTop=bm.scrollHeight;return d}
+function toggleBot(f){botOpen=f===undefined?!botOpen:f;$('#bot').hidden=!botOpen;$('#botnudge').hidden=true;$('#botfab').setAttribute('aria-expanded',botOpen);
+ if(botOpen){if(!greeted){greeted=true;bubble('bot','Hi! I’m QueueBot 👋 New to QueueFlow? I can explain how tokens work, which office to visit and what to bring.');$('#bc').innerHTML=CH.map(c=>`<button type="button" class="bchip">${c}</button>`).join('')}$('#bi').focus()}}
+async function ctx(){const qs=await api.queues();let s='Queues now: '+qs.map(q=>`${q.name} (${q.status}, ${q.waiting} waiting, now serving ${pad(q.serving)})`).join('; ');
+ if(!me)s+='. Visitor is not logged in.';else if(me.role!='staff'){const t=await api.mine();if(t)s+=`. Visitor's token: ${pad(t.seq)} at ${t.queue}, status ${t.st}`+(t.st=='waiting'?`, ${t.ahead} people ahead`:'')+'.';else s+='. Visitor has no active token.'}return s}
+function mockBot(q){const k=q.toLowerCase(),h=r=>r.test(k);
+ if(h(/status|mean|called|served|no.?show/))return 'Waiting = you’re in line. Called = go to the counter now (the app rings loudly). Served = you’re done. Cancelled = you left the line. No-show = you didn’t reach the counter when called.';
+ if(h(/cancel/))return 'Open My Token and press Cancel token (only while you’re waiting). You can rejoin later, but you’ll get a new, later number.';
+ if(h(/ring|sound|notify|alert/))return 'When your token is called, the app rings loudly and shows a banner. Tap once anywhere on the page so your browser allows sound, and keep this tab open.';
+ if(h(/board|screen|tv/))return 'The Live Board shows who is being served right now and the next 5 tokens for each office. It updates by itself every few seconds.';
+ if(h(/login|log in|register|sign|password/))return 'Tap Login at the top, then Continue with Google for one-tap sign-in, or Register with your name, email and a password of 6+ characters.';
+ if(h(/wait|long|time|minute|when/))return 'Once you join, My Token shows an estimated wait based on how fast the counter is moving. Check the Live Board to see who is being served now.';
+ if(h(/fee|refund|scholar|receipt|account/))return 'Fees, refunds, scholarships and receipts are handled by the Accounts Office. Join the Accounts queue from the Join Queue page.';
+ if(h(/admission|admit|course|enrol|branch/))return 'Admission forms, marksheets and enrolment are handled by the Admissions Office. Join the Admissions queue from the Join Queue page.';
+ if(h(/bring|document|paper|need/))return 'Usually: your student ID or admit card, a passport-size photo and copies of your documents. For a tailored list, use the “What should I bring?” box on Join Queue.';
+ if(h(/join|queue|token|start|how/))return 'Log in (or register), open Join Queue, pick Admissions or Accounts, press Join Queue and confirm. You’ll get a token number and your live place in line.';
+ if(h(/office|where|which/))return 'Admissions Office: admission forms, marksheets, enrolment. Accounts Office: fees, refunds, scholarships, receipts. Tell me your reason and I’ll point you to the right one.';
+ return 'I can help with joining a queue, token statuses, which office to visit, documents to bring and wait times. Try one of the buttons below!'}
+const getSample=()=>sampleP||(sampleP=Promise.race([(async()=>{try{return await window.claude.use('sample')}catch(e){return null}})(),D(6000).then(()=>null)]));
+async function botReply(q,c,onText){const s=await getSample();
+ if(s){try{const conv=hist.slice(-6).map(m=>(m.r=='me'?'Visitor: ':'QueueBot: ')+m.t).join('\n');
+  const res=await s(`${SYS}\n\nLive data: ${c}\n\nConversation so far:\n${conv}\n\nVisitor: ${q}\nQueueBot:`,{cache:false,modelTier:'quick',onText:o=>onText(o.text)});
+  if(res&&res.text&&res.text.trim())return{text:res.text.trim(),source:'api'}}catch(e){sampleP=Promise.resolve(null)}}
+ await D(700);return{text:mockBot(q),source:'mock'}}
+async function send(text){text=text.trim();if(!text||botBusy)return;botBusy=true;$('#bs').disabled=true;$('#bi').value='';
+ bubble('me',text);const ty=bubble('bot',''),bt=ty.querySelector('.bt');bt.innerHTML='<span class="ty"><i></i><i></i><i></i></span>';
+ let c='';try{c=await ctx()}catch(e){}
+ const r=await botReply(text,c,t=>{bt.textContent=t;bm.scrollTop=bm.scrollHeight});
+ if($('#voice').checked)say(r.text,1);bt.textContent=r.text;const s=document.createElement('div');s.innerHTML=srcB(r.source);ty.append(s);
+ GO.filter(g=>g[0].test(text.toLowerCase())).slice(0,2).forEach(g=>{const b=document.createElement('button');b.type='button';b.className='bchip';b.dataset.go=g[2];b.textContent=g[1]+' →';ty.append(b)});
+ hist.push({r:'me',t:text},{r:'bot',t:r.text});botBusy=false;$('#bs').disabled=false;bm.scrollTop=bm.scrollHeight}
+$('#bf').addEventListener('submit',e=>{e.preventDefault();send($('#bi').value)});
+document.addEventListener('click',e=>{if(e.target.closest('[data-a="bot"]'))toggleBot();const g=e.target.closest('[data-go]');if(g){location.hash=g.dataset.go;if(innerWidth<700)toggleBot(false);return}const ch=e.target.closest('.bchip');if(ch)send(ch.textContent);if(e.target.closest('[data-a="speak"]'))announce(true)});
+/* voice: speaks loudly how many people are ahead */
+function say(text,times){if(!('speechSynthesis' in window))return false;try{speechSynthesis.cancel();for(let i=0;i<(times||1);i++){const u=new SpeechSynthesisUtterance(text);u.volume=1;u.rate=.92;u.pitch=1.05;speechSynthesis.speak(u)}return true}catch(e){return false}}
+const posText=t=>t.st=='called'?`Token number ${t.seq}. It is your turn. Please go to the counter now.`:t.ahead==0?'You are next in line. Please stay close to the counter.':`Attention please. There ${t.ahead==1?'is 1 person':'are '+t.ahead+' people'} ahead of you.`;
+async function announce(force){if(!force&&!$('#voice').checked)return;const t=await api.mine().catch(()=>null);if(!t||!(t.st=='waiting'||t.st=='called')){force&&toast('Join a queue first, then I can tell you your position','warn');return}if(!say(posText(t),2))toast('Voice is not supported in this browser','warn')}
+$('#voice').addEventListener('change',e=>{e.target.checked?say('Voice announcements are on.',1):'speechSynthesis' in window&&speechSynthesis.cancel()});
+setTimeout(()=>{if(!botOpen&&!greeted){$('#botnudge').hidden=false;setTimeout(()=>{$('#botnudge').hidden=true},8000)}},4000);
+addEventListener('change',e=>{const c=e.target.closest('.cl');if(!c||!e.target.matches('.chk2 input'))return;const n=+c.dataset.n,k=c.querySelectorAll('.chk2 input:checked').length;c.querySelector('.clbar i').style.width=k/n*100+'%';c.querySelector('.clc').textContent=k;c.classList.toggle('done',k==n);if(k==n)toast('All set! You’re ready for your visit 🎉','ok')});
+/* loud ring when it's my turn */
+let AC=null,ringT=null,wId=null,wS=null,wA=null;
+const audio=()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state!='running')AC.resume()}catch(e){}};
+['pointerdown','keydown'].forEach(n=>addEventListener(n,audio));
+function stopRing(){clearInterval(ringT);ringT=null;$('#ringbar').hidden=true;try{navigator.vibrate&&navigator.vibrate(0)}catch(e){}}
+function ring(){stopRing();audio();$('#ringbar').hidden=false;let n=0;
+ const beep=()=>{if(AC){const t0=AC.currentTime;[[988,0],[1319,.22]].forEach(([f,d])=>{const o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(0,t0+d);g.gain.linearRampToValueAtTime(.9,t0+d+.02);g.gain.exponentialRampToValueAtTime(.001,t0+d+.5);o.connect(g);g.connect(AC.destination);o.start(t0+d);o.stop(t0+d+.55)})}
+  try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}
+  if(++n>=($('#voice').checked?4:14))stopRing()};beep();ringT=setInterval(beep,1000)}
+setInterval(async()=>{if(!me||me.role=='staff'){wId=null;ringT&&stopRing();return}
+ const t=await api.mine().catch(()=>null),s=t&&t.st,id=t&&t.id;
+ if(id&&id===wId&&wS=='waiting'&&s=='called'){ring();toast('Your turn! Please go to the counter.','ok');if($('#voice').checked)setTimeout(()=>say(posText(t),2),4600)}
+ if(s!='called'&&ringT)stopRing();if(s=='waiting'&&t.ahead!==wA&&$('#voice').checked)say(posText(t),1);wA=s=='waiting'?t.ahead:null;wId=id;wS=s},2000);
+/* automatic counter: serves the called token and calls the next one */
+setInterval(()=>{if(!$('#auto').checked)return;Q.forEach(q=>{if(me&&me.role=='staff'&&me.qs.includes(q.id))return;
+ const c=T.find(t=>t.q==q.id&&t.st=='called');if(c){if(me&&c.u==me.id&&Date.now()-c.cal<(TURN-1)*1000)return;c.st='served';c.srv=Date.now()}
+ const n=T.filter(t=>t.q==q.id&&t.st=='waiting').sort((a,b)=>a.seq-b.seq)[0];if(n){n.st='called';n.cal=Date.now()}})},TURN*1000);
+setInterval(()=>{if(!$('#crowd').checked)return;const o=Q.filter(q=>q.status=='open'&&T.filter(t=>t.q==q.id&&t.st=='waiting').length<12);if(o.length)core(o[Math.floor(Math.random()*o.length)].id,'g'+(++gid)+'x')},7000);
+go();
+</script>
+
+</body></html>

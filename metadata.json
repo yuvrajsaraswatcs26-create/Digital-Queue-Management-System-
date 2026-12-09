@@ -1,0 +1,6 @@
+{
+  "name": "QueueFlow – Digital Queue Management",
+  "description": "Digital queue management app for GLA University campus offices with live visitor tokens, animated queue line, TV-style live board, staff counter console, and QueueBot assistant.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
